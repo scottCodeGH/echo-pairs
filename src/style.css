@@ -204,7 +204,7 @@ input {
     grid-template-columns: min(100%, 34rem);
     width: 100%;
     justify-content: center;
-    gap: 1.25rem;
+    gap: 0.9rem;
     padding: 1.25rem;
   }
 
@@ -231,7 +231,18 @@ input {
   }
 
   dl {
+    gap: 1.5rem;
     margin: 0;
+  }
+
+  dl div {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  dd {
+    font-size: 1.125rem;
   }
 
   #message {
