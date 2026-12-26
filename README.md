@@ -2,6 +2,8 @@
 
 A memory game you play by ear. Each sound is hidden under two plates. Tap a plate to hear it, then find its twin. Every pair you find joins the backing track, so finding them all builds the whole song.
 
+[![A game under way: four pairs found, and one plate open](docs/playing.png)](https://scottcodegh.github.io/echo-pairs/)
+
 There are five levels:
 
 1. **First sounds:** four easy sounds.
@@ -13,6 +15,11 @@ There are five levels:
 **Today's board** is the same for everyone and changes at midnight. You get one try, and you can share your score without giving the board away.
 
 All the levels are open from the start. Your best score for each one is kept in your browser.
+
+<p>
+  <img src="docs/finished.png" width="74%" alt="A finished board, where the sand on every plate has settled into a figure">
+  <img src="docs/phone.png" width="21.35%" alt="The game on a phone">
+</p>
 
 ## Play
 
