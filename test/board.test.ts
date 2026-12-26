@@ -127,8 +127,20 @@ test('a restored board carries on from the same place', () => {
   board.pick(twinOf(board, 0));
   board.settle();
   const copy = new Board(8, seededRandom('x'));
-  copy.restore(board.history, board.found);
+  copy.restore(board.history, board.found, []);
   assert.deepEqual([copy.turns, copy.matched, copy.history], [2, board.matched, [false, true]]);
+});
+
+test('leaving with plates open gives no free listen', () => {
+  const one = new Board(8);
+  one.restore([], [], [3]);
+  assert.deepEqual([one.turns, one.open], [0, [3]]);
+  one.pick(strangerTo(one, 3));
+  assert.equal(one.turns, 1);
+  const two = new Board(8);
+  two.restore([], [], [0, strangerTo(two, 0)]);
+  assert.equal(two.settle()?.match, false);
+  assert.deepEqual([two.turns, two.history], [1, [false]]);
 });
 
 test('the shared score shows the turns and not the board', () => {

@@ -88,16 +88,18 @@ function openDaily(): void {
   day = dayOf(new Date());
   const random = seededRandom(day);
   const { hint, parts } = dailyLevel(random);
-  setUp(`Today's board, ${dayName(day)}`, `${hint} Everyone gets the same board, with one try a day.`, parts, random);
+  setUp(`Today's board, ${dayName(day)}`, `${hint} Same board for everyone, one try a day.`, parts, random);
 
   const saved = savedDaily(day);
   if (saved) {
-    board.restore(saved.history, saved.found);
+    board.restore(saved.history, saved.found, saved.open);
     board.found.forEach((part) => player.addPart(part));
+    // A turn that was cut off by leaving still counts.
+    settle();
   }
-  if (!board.turns) message.textContent = 'Tap any plate to start.';
+  if (!board.turns && !board.open.length) message.textContent = 'Tap any plate to start.';
   else if (!board.won) message.textContent = 'Your board is as you left it. Tap any plate.';
-  else message.textContent = player.unlocked ? dailyWin() : `${dailyWin()} Tap a plate to hear your song.`;
+  else message.textContent = player.unlocked ? dailyWin() : "You finished today's board. Tap a plate to hear your song.";
   render();
 }
 
@@ -116,8 +118,18 @@ function savedDaily(forDay: string): DailyProgress | null {
   return saved?.day === forDay ? saved : null;
 }
 
+function saveDaily(): void {
+  if (!day) return;
+  const stored = load<DailyProgress | null>('daily', null);
+  // The first finish counts, and yesterday's board never replaces today's.
+  if (stored && (stored.day > day || (stored.day === day && stored.won))) return;
+  const { history, found, open, won } = board;
+  save('daily', { day, history, found, open, won } satisfies DailyProgress);
+}
+
 function dailyWin(): string {
-  return `Today's song in ${board.turns} turns. A new board comes tomorrow.`;
+  const tail = day === dayOf(new Date()) ? 'A new board comes tomorrow.' : 'Tap Today for the new board.';
+  return `The whole song in ${board.turns} turns. ${tail}`;
 }
 
 function layPlates(count: number): void {
@@ -152,6 +164,7 @@ function press(plate: number): void {
 
   const replay = board.open.includes(plate);
   if (!replay && !board.pick(plate)) return;
+  saveDaily();
   hits = hits.filter((hit) => hit.plate === null);
   player.playPreview(board.parts[plate], plate);
   if (!replay && board.open.length === 2) {
@@ -170,10 +183,7 @@ function settle(): ReturnType<Board['settle']> {
   player.stopPreview();
   player.resumeSong();
   if (outcome.match) player.addPart(outcome.part);
-  // The first finish counts, even if the board is also open in another tab.
-  if (day && !savedDaily(day)?.won) {
-    save('daily', { day, history: board.history, found: board.found, won: board.won } satisfies DailyProgress);
-  }
+  saveDaily();
   if (board.won) finish();
   else message.textContent = outcome.match ? `${parts[outcome.part].name} found and added to the song.` : 'Those two are different.';
   render();
@@ -308,9 +318,20 @@ document.addEventListener('visibilitychange', () => {
   // A tab left open overnight moves on to the new day, unless a game is under way.
   if (!document.hidden && day && day !== dayOf(new Date()) && (board.won || !board.turns)) openDaily();
 });
-// Count a turn that is still playing when the page closes.
+// Finish a turn that is still playing when the page closes, so its score is kept.
 window.addEventListener('pagehide', () => settle());
 window.addEventListener('hashchange', openFromAddress);
+// After midnight the address is still #daily, so the link has to do the work itself.
+dailyLink.addEventListener('click', () => {
+  if (day && day !== dayOf(new Date())) openDaily();
+});
+// Keep the daily board the same in every open tab. While a turn is playing in
+// the other tab, wait for it to finish.
+window.addEventListener('storage', (event) => {
+  if (!event.key?.endsWith(':daily')) return;
+  const saved = day && savedDaily(day);
+  if (saved && saved.open.length < 2 && day === dayOf(new Date())) openDaily();
+});
 new ResizeObserver(() => sands.forEach((sand) => sand.resize())).observe(plates);
 
 openFromAddress();

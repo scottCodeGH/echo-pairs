@@ -1,7 +1,10 @@
 import { LEVELS, type Level } from './levels.ts';
 
-/** What the browser keeps, so that a refresh doesn't lose or restart the day's board. */
-export type DailyProgress = { day: string; history: boolean[]; found: number[]; won: boolean };
+/**
+ * What the browser keeps, so that a refresh doesn't lose or restart the day's
+ * board. It includes the open plates, or a refresh would give a free listen.
+ */
+export type DailyProgress = { day: string; history: boolean[]; found: number[]; open: number[]; won: boolean };
 
 /** The player's own calendar date, such as 2026-12-26. */
 export function dayOf(date: Date): string {

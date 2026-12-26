@@ -44,10 +44,11 @@ export class Board {
     return [...new Set(this.parts.filter((_, plate) => this.matched[plate]))];
   }
 
-  /** Puts back the turns and pairs from an earlier visit. */
-  restore(history: boolean[], found: number[]): void {
+  /** Puts back the turns, pairs and open plates from an earlier visit. */
+  restore(history: boolean[], found: number[], open: number[]): void {
     this.history = [...history];
-    this.turns = history.length;
+    this.open = [...open];
+    this.turns = history.length + (open.length === 2 ? 1 : 0);
     this.parts.forEach((part, plate) => (this.matched[plate] = found.includes(part)));
   }
 
