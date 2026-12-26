@@ -41,6 +41,10 @@ export class Player {
     return this.song.stepSeconds * 16;
   }
 
+  get unlocked(): boolean {
+    return this.ctx !== null;
+  }
+
   /** Browsers only allow sound after a tap, so call this from the first one. */
   unlock(): void {
     if (!this.ctx) {
@@ -57,6 +61,7 @@ export class Player {
       const samples = this.noise.getChannelData(0);
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
       this.songBus = this.makeBus(this.songLevel());
+      if (this.playing.size) this.start();
     }
     void this.ctx.resume();
   }
@@ -94,7 +99,11 @@ export class Player {
 
   addPart(part: number): void {
     this.playing.add(part);
-    if (this.ticker || !this.ctx) return;
+    // Before the first tap there is nothing to play with, so unlock() starts it.
+    if (this.ctx && !this.ticker) this.start();
+  }
+
+  private start(): void {
     this.step = 0;
     this.nextStepTime = this.now + 0.05;
     this.ticker = window.setInterval(() => this.schedule(), 25);

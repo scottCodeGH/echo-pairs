@@ -10,6 +10,8 @@ There are five levels:
 4. **Up a step:** three tunes that each play at two heights.
 5. **Backwards:** four tunes that each also play backwards.
 
+**Today's board** is the same for everyone and changes at midnight. You get one try, and you can share your score without giving the board away.
+
 All the levels are open from the start. Your best score for each one is kept in your browser.
 
 ## Play
@@ -41,6 +43,7 @@ There are no audio files and no game engine. The browser's Web Audio API makes e
 | `src/song.ts` | The chords, keys and tempos |
 | `src/audio.ts` | The instruments, the previews and the looping song |
 | `src/board.ts` | The rules of the game |
+| `src/daily.ts` | The daily board. The date is the seed, so there is no server. |
 | `src/plate.ts` | The sand, which settles into [Chladni figures](https://en.wikipedia.org/wiki/Ernst_Chladni) |
 | `src/main.ts` | Connects them to the page |
 
