@@ -1,8 +1,16 @@
 # Echo Pairs
 
-A memory game you play by ear. Sixteen plates hide eight sounds, two plates each. Tap a plate to hear it, then find its twin. Every pair you find joins the backing track, so finding them all builds the whole song.
+A memory game you play by ear. Each sound is hidden under two plates. Tap a plate to hear it, then find its twin. Every pair you find joins the backing track, so finding them all builds the whole song.
 
-This is a one-board prototype. It exists to answer one question: is matching by ear fun?
+There are five levels:
+
+1. **First sounds:** four easy sounds.
+2. **Full band:** six different instruments.
+3. **Tangled:** eight sounds, where two instruments each play two tunes.
+4. **Up a step:** three tunes that each play at two heights.
+5. **Backwards:** four tunes that each also play backwards.
+
+All the levels are open from the start. Your best score for each one is kept in your browser.
 
 ## Play
 
@@ -17,7 +25,7 @@ Then open http://localhost:3000. Turn your sound on.
 
 - Tap an open plate to hear it again. This doesn't cost a turn.
 - You don't have to wait for a sound to finish before you tap the next plate.
-- Tap a matched plate to take its part out of the song or bring it back.
+- Tap a matched plate to mute its part of the song or bring it back.
 - Turn on **Show sound patterns** to play with your eyes. The sand on each plate draws a figure for its sound.
 - The arrow keys move between plates. Enter or Space taps one.
 
@@ -29,13 +37,14 @@ There are no audio files and no game engine. The browser's Web Audio API makes e
 
 | File | What it does |
 | --- | --- |
-| `src/song.ts` | The eight parts, the chords and the keys. Edit this to change the music. |
+| `src/levels.ts` | The levels and their tunes. Edit this to change the music. |
+| `src/song.ts` | The chords, keys and tempos |
 | `src/audio.ts` | The instruments, the previews and the looping song |
 | `src/board.ts` | The rules of the game |
 | `src/plate.ts` | The sand, which settles into [Chladni figures](https://en.wikipedia.org/wiki/Ernst_Chladni) |
 | `src/main.ts` | Connects them to the page |
 
-The sounds are easy to tell apart, with two exceptions: the high and low bells, and the rising and falling plucks. Each of those pairs uses one instrument with two tunes that interlock.
+Every tune is written as steps up a chord, so any set of parts sounds good together. That includes a tune played over a higher or backwards copy of itself.
 
 ## Checks
 
