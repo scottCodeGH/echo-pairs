@@ -8,6 +8,8 @@ export class Board {
   readonly matched: boolean[];
   open: number[] = [];
   turns = 0;
+  /** One entry for each finished turn: true for a pair, false for a miss. */
+  history: boolean[] = [];
 
   constructor(pairs: number, random: () => number = Math.random) {
     this.parts = Array.from({ length: pairs * 2 }, (_, i) => i >> 1);
@@ -33,7 +35,20 @@ export class Board {
     const match = this.parts[a] === this.parts[b];
     if (match) this.matched[a] = this.matched[b] = true;
     this.open = [];
+    this.history.push(match);
     return { match, plates: [a, b], part: this.parts[b] };
+  }
+
+  /** The sounds found so far. */
+  get found(): number[] {
+    return [...new Set(this.parts.filter((_, plate) => this.matched[plate]))];
+  }
+
+  /** Puts back the turns and pairs from an earlier visit. */
+  restore(history: boolean[], found: number[]): void {
+    this.history = [...history];
+    this.turns = history.length;
+    this.parts.forEach((part, plate) => (this.matched[plate] = found.includes(part)));
   }
 
   get pairsFound(): number {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Board } from '../src/board.ts';
+import { dailyLevel, dayOf, seededRandom, shareText } from '../src/daily.ts';
 import { LEVELS, backwards, higher } from '../src/levels.ts';
 import { makeSong, pitch } from '../src/song.ts';
 
@@ -95,4 +96,42 @@ test('every pitched note is in a playable range', () => {
       }
     }
   }
+});
+
+test('a day gives everyone the same board and song', () => {
+  const build = (day: string) => {
+    const random = seededRandom(day);
+    const level = dailyLevel(random);
+    const song = makeSong(random);
+    return JSON.stringify([level.name, song, new Board(level.parts.length, random).parts]);
+  };
+  assert.equal(build('2026-12-26'), build('2026-12-26'));
+  const days = Array.from({ length: 365 }, (_, i) => dayOf(new Date(2027, 0, 1 + i)));
+  assert.equal(new Set(days).size, 365);
+  assert.equal(new Set(days.map(build)).size, 365);
+  const names = days.map((day) => dailyLevel(seededRandom(day)).name);
+  for (const name of new Set(names)) assert.ok(names.filter((n) => n === name).length > 80, name);
+});
+
+test('the day follows the local calendar, not UTC', () => {
+  assert.equal(dayOf(new Date(2026, 11, 26, 0, 1)), '2026-12-26');
+  assert.equal(dayOf(new Date(2026, 11, 26, 23, 59)), '2026-12-26');
+});
+
+test('a restored board carries on from the same place', () => {
+  const board = new Board(8, seededRandom('x'));
+  board.pick(0);
+  board.pick(strangerTo(board, 0));
+  board.settle();
+  board.pick(0);
+  board.pick(twinOf(board, 0));
+  board.settle();
+  const copy = new Board(8, seededRandom('x'));
+  copy.restore(board.history, board.found);
+  assert.deepEqual([copy.turns, copy.matched, copy.history], [2, board.matched, [false, true]]);
+});
+
+test('the shared score shows the turns and not the board', () => {
+  const text = shareText('2026-12-26', [false, true, ...Array(7).fill(true)], 'https://example.com/#daily');
+  assert.equal(text, 'Echo Pairs, December 26\n9 turns\n⚪🎵🎵🎵🎵🎵🎵🎵\n🎵\nhttps://example.com/#daily');
 });
