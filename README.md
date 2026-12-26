@@ -6,12 +6,14 @@ This is a one-board prototype. It exists to answer one question: is matching by 
 
 ## Play
 
+Play it at https://scottcodegh.github.io/echo-pairs/, or run it yourself:
+
 ```bash
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and turn your sound on.
+Then open http://localhost:3000. Turn your sound on.
 
 - Tap an open plate to hear it again. This doesn't cost a turn.
 - You don't have to wait for a sound to finish before you tap the next plate.
@@ -42,7 +44,7 @@ npm test         # rules and music data
 npm run build    # type check and production build
 ```
 
-The tests need Node.js 22.18 or later.
+The tests need Node.js 22.18 or later. Every push to `main` that passes both checks is published to GitHub Pages.
 
 ## License
 

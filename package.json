@@ -1,8 +1,7 @@
 {
-  "name": "echo-pairs-phaser",
+  "name": "echo-pairs",
   "version": "1.0.0",
   "description": "A memory game you play by ear: find the matching sounds and build a song",
-  "main": "index.js",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
