@@ -1,15 +1,16 @@
 {
   "name": "echo-pairs-phaser",
   "version": "1.0.0",
-  "description": "A casual, browser-based memory matching game built with TypeScript and Phaser",
+  "description": "A memory game you play by ear: find the matching sounds and build a song",
   "main": "index.js",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "node --test test/*.test.ts"
   },
   "keywords": [
-    "phaser",
+    "web-audio",
     "game",
     "memory",
     "puzzle",
@@ -22,6 +23,7 @@
     "vite": "^5.0.11"
   },
   "dependencies": {
-    "phaser": "^3.70.0"
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource-variable/unbounded": "^6.0.0"
   }
 }
