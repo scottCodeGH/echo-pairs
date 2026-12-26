@@ -70,7 +70,16 @@ test('a higher tune keeps its rhythm, and a backwards one keeps its notes', () =
   assert.deepEqual(column(higher(bells), 0), column(bells, 0));
   assert.notDeepEqual(column(higher(bells), 1), column(bells, 1));
   assert.deepEqual(column(backwards(bells), 1), column(bells, 1));
-  assert.deepEqual(backwards(backwards(bells)).notes, bells.notes);
+  assert.deepEqual(column(backwards(backwards(bells)), 0), column(bells, 0));
+});
+
+test('no note runs into the next one', () => {
+  for (const part of LEVELS.flatMap((level) => level.parts)) {
+    for (const [step, , length] of part.notes) {
+      const later = part.notes.map(([other]) => other).filter((other) => other > step);
+      assert.ok(step + length <= Math.min(16, ...later), `${part.name}, step ${step}`);
+    }
+  }
 });
 
 test('every pitched note is in a playable range', () => {

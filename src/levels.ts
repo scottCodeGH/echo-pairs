@@ -68,14 +68,16 @@ export function higher(part: Part): Part {
 
 /**
  * The same tune, last note first. The first beat stays put, so the two still
- * line up. When one mode number is odd and the other even, the flipped figure
+ * line up, and each note ends before the next one starts. When one mode number is odd and the other even, the flipped figure
  * is a mirror image, which suits a tune that runs the other way.
  */
 export function backwards(part: Part): Part {
+  const starts = part.notes.map(([step]) => (16 - step) % 16);
+  const room = (start: number) => Math.min(...starts.filter((other) => other > start), 16) - start;
   return {
     ...part,
     name: `Backwards ${part.name.toLowerCase()}`,
-    notes: part.notes.map(([step, tone, length]): Note => [(16 - step) % 16, tone, length]),
+    notes: part.notes.map(([, tone, length], i): Note => [starts[i], tone, Math.min(length, room(starts[i]))]),
     mode: flip(part),
   };
 }

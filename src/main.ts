@@ -16,6 +16,7 @@ const plates = find<HTMLDivElement>('#plates');
 const message = find<HTMLParagraphElement>('#message');
 const turns = find<HTMLElement>('#turns');
 const pairs = find<HTMLElement>('#pairs');
+const heading = find<HTMLHeadingElement>('#name');
 const best = find<HTMLElement>('#best');
 const next = find<HTMLAnchorElement>('#next');
 const showPatterns = find<HTMLInputElement>('#patterns');
@@ -23,7 +24,8 @@ const showPatterns = find<HTMLInputElement>('#patterns');
 const player = new Player();
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Fewest turns for each level that has been finished, by level number. */
-const bests = load<Record<string, number>>('bests', {});
+const loadBests = () => load<Record<string, number>>('bests', {});
+let bests = loadBests();
 let level = 1;
 let parts = LEVELS[0].parts;
 let board = new Board(parts.length);
@@ -44,12 +46,17 @@ const links = LEVELS.map(({ name }, i) => {
 
 /** Opens the level in the address, or the first one that isn't finished. */
 function openFromAddress(): void {
+  // Finish a turn that is still playing, so its score goes to the level being left.
+  settle();
+  const cameFromNext = document.activeElement === next;
   const asked = Number(location.hash.match(/^#level-(\d+)$/)?.[1]);
   const unfinished = LEVELS.findIndex((_, i) => !bests[i + 1]) + 1;
   level = LEVELS[asked - 1] ? asked : unfinished || LEVELS.length;
-  find('#name').textContent = LEVELS[level - 1].name;
+  heading.textContent = LEVELS[level - 1].name;
   find('#hint').textContent = LEVELS[level - 1].hint;
   newBoard();
+  // The next link has just gone, so give the keyboard somewhere to carry on from.
+  if (cameFromNext) heading.focus();
 }
 
 function layPlates(count: number): void {
@@ -72,7 +79,7 @@ function press(plate: number): void {
 
   // Pressing on during a finished turn settles it now, so fast players never wait.
   const justSettled = settle();
-  if (justSettled?.match && justSettled.plates.includes(plate)) return;
+  if (justSettled?.match && (board.won || justSettled.plates.includes(plate))) return;
 
   if (board.matched[plate]) return togglePart(board.parts[plate]);
 
@@ -103,22 +110,24 @@ function settle(): ReturnType<Board['settle']> {
 }
 
 function finish(): void {
+  // Read them again, because another tab may have saved a score since.
+  bests = loadBests();
   const previous = bests[level];
   const improved = previous !== undefined && board.turns < previous;
   bests[level] = Math.min(board.turns, previous ?? Infinity);
   save('bests', bests);
-  message.textContent = `That's the whole song, in ${board.turns} turns${improved ? ', your best yet' : ''}. Tap a plate to take its part out or bring it back.`;
+  message.textContent = `${improved ? 'Your best yet: the' : 'The'} whole song in ${board.turns} turns. Tap a plate to mute its part.`;
 }
 
 function togglePart(part: number): void {
   if (player.playing.has(part)) player.playing.delete(part);
   else player.addPart(part);
-  message.textContent = `${parts[part].name} ${player.playing.has(part) ? 'back in' : 'taken out'}.`;
+  message.textContent = `${parts[part].name} ${player.playing.has(part) ? 'back in the song' : 'muted'}.`;
   render();
 }
 
 function newBoard(): void {
-  settleAt = Infinity;
+  settle();
   hits = [];
   parts = LEVELS[level - 1].parts;
   player.load(parts, makeSong());
@@ -137,6 +146,7 @@ function render(): void {
   next.href = `#level-${level + 1}`;
   links.forEach((link, i) => {
     link.classList.toggle('done', bests[i + 1] !== undefined);
+    link.ariaLabel = `Level ${i + 1}, ${LEVELS[i].name}${bests[i + 1] ? ', finished' : ''}`;
     link.ariaCurrent = i + 1 === level ? 'page' : null;
   });
   buttons.forEach((button, plate) => {
@@ -150,7 +160,7 @@ function render(): void {
 
     let state = 'closed';
     if (open) state = showPatterns.checked ? `open, ${part.name}` : 'open';
-    if (matched) state = `${part.name}, ${sounding ? 'in the song' : 'taken out'}`;
+    if (matched) state = `${part.name}, ${sounding ? 'in the song' : 'muted'}`;
     const row = Math.floor(plate / COLUMNS) + 1;
     button.setAttribute('aria-label', `Row ${row}, column ${(plate % COLUMNS) + 1}: ${state}`);
 

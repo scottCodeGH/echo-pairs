@@ -25,7 +25,7 @@ Then open http://localhost:3000. Turn your sound on.
 
 - Tap an open plate to hear it again. This doesn't cost a turn.
 - You don't have to wait for a sound to finish before you tap the next plate.
-- Tap a matched plate to take its part out of the song or bring it back.
+- Tap a matched plate to mute its part of the song or bring it back.
 - Turn on **Show sound patterns** to play with your eyes. The sand on each plate draws a figure for its sound.
 - The arrow keys move between plates. Enter or Space taps one.
 
