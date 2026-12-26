@@ -3,7 +3,7 @@ import '@fontsource-variable/instrument-sans';
 import './style.css';
 import { Player, type Hit } from './audio';
 import { Board } from './board';
-import { dailyLevel, dayName, dayOf, seededRandom, shareText, trail, type DailyProgress } from './daily';
+import { dailyLevel, dayName, dayOf, seededRandom, shareText, type DailyProgress } from './daily';
 import { LEVELS } from './levels';
 import { Sand } from './plate';
 import { makeSong, type Part } from './song';
@@ -22,7 +22,8 @@ const best = find<HTMLElement>('#best');
 const next = find<HTMLAnchorElement>('#next');
 const again = find<HTMLButtonElement>('#new');
 const share = find<HTMLButtonElement>('#share');
-const result = find<HTMLParagraphElement>('#result');
+const result = find<HTMLDivElement>('#result');
+const copyByHand = find<HTMLParagraphElement>('#copy-by-hand');
 const showPatterns = find<HTMLInputElement>('#patterns');
 
 const player = new Player();
@@ -200,6 +201,18 @@ function togglePart(part: number): void {
   render();
 }
 
+/** Draws one small plate for each turn, filled in for a pair. */
+function showHistory(): void {
+  result.ariaLabel = `${board.history.length - board.pairsFound} misses and ${board.pairsFound} pairs`;
+  result.replaceChildren(
+    ...board.history.map((match) => {
+      const turn = document.createElement('span');
+      turn.classList.toggle('pair', match);
+      return turn;
+    }),
+  );
+}
+
 async function shareResult(): Promise<void> {
   if (!day) return;
   const text = shareText(day, board.history, `${location.origin}${location.pathname}#daily`);
@@ -215,7 +228,8 @@ async function shareResult(): Promise<void> {
     await navigator.clipboard.writeText(text);
     message.textContent = 'Score copied. Paste it anywhere.';
   } catch {
-    result.textContent = text;
+    copyByHand.textContent = text;
+    copyByHand.hidden = false;
     message.textContent = 'Your browser blocked copying. Select the text below and copy it.';
   }
 }
@@ -228,7 +242,8 @@ function render(): void {
   next.hidden = day !== null || !board.won || level === LEVELS.length;
   again.hidden = day !== null;
   share.hidden = result.hidden = day === null || !board.won;
-  result.textContent = trail(board.history);
+  if (!result.hidden) showHistory();
+  copyByHand.hidden = true;
   next.href = `#level-${level + 1}`;
   links.forEach((link, i) => {
     link.classList.toggle('done', bests[i + 1] !== undefined);

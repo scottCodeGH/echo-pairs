@@ -89,7 +89,24 @@ h2 {
 }
 
 #result {
-  line-height: 1.3;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 1rem);
+  gap: 0.35rem;
+  width: 100%;
+}
+
+#result span {
+  aspect-ratio: 1;
+  border: 2px solid var(--aubergine);
+  border-radius: 2px;
+}
+
+#result .pair {
+  border-color: var(--beet);
+  background: var(--beet);
+}
+
+#copy-by-hand {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
