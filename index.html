@@ -3,30 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Echo Pairs - Memory Matching Game</title>
-    <style>
-        body {
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            background: #2c3e50;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            font-family: 'Arial', sans-serif;
-        }
-        #game-container {
-            width: 100%;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-    </style>
+    <meta name="theme-color" content="#f4b52e">
+    <meta name="description" content="A memory game you play by ear. Find the matching sounds and build a song.">
+    <title>Echo Pairs</title>
 </head>
 <body>
-    <div id="game-container"></div>
+    <main>
+        <div class="panel">
+            <h1>Echo<br> Pairs</h1>
+            <p>Eight sounds, each hidden under two plates. Find a pair by ear and it joins the song.</p>
+            <dl>
+                <div><dt>Turns</dt><dd id="turns">0</dd></div>
+                <div><dt>Pairs</dt><dd id="pairs">0 of 8</dd></div>
+            </dl>
+            <p id="message" role="status">Tap any plate to start.</p>
+            <div class="controls">
+                <button type="button" id="new">New board</button>
+                <label>
+                    <input type="checkbox" id="patterns">
+                    <span>Show sound patterns <small>The sand draws each sound, so you can play with your eyes.</small></span>
+                </label>
+            </div>
+        </div>
+        <div id="plates" role="group" aria-label="Plates"></div>
+    </main>
     <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
