@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Board } from '../src/board.ts';
-import { PARTS, makeSong, pitch } from '../src/song.ts';
+import { LEVELS, backwards, higher } from '../src/levels.ts';
+import { makeSong, pitch } from '../src/song.ts';
 
 const twinOf = (board: Board, plate: number) => board.parts.findIndex((p, i) => p === board.parts[plate] && i !== plate);
 const strangerTo = (board: Board, plate: number) => board.parts.findIndex((p) => p !== board.parts[plate]);
@@ -48,15 +49,34 @@ test('finding every pair wins, and a new board starts clean', () => {
   assert.deepEqual([next.turns, next.pairsFound, next.won], [0, 0, false]);
 });
 
-test('no two sounds share a rhythm and tune, or a sand figure', () => {
-  assert.equal(new Set(PARTS.map((p) => p.instrument + JSON.stringify(p.notes))).size, PARTS.length);
-  assert.equal(new Set(PARTS.map((p) => p.mode.join())).size, PARTS.length);
+test('within a level, no two parts share a name, a tune or a sand figure', () => {
+  for (const { name, parts } of LEVELS) {
+    const tune = (notes: number[][]) => JSON.stringify([...notes].sort((a, b) => a[0] - b[0] || a[1] - b[1]));
+    assert.equal(new Set(parts.map((p) => p.name)).size, parts.length, name);
+    assert.equal(new Set(parts.map((p) => p.instrument + tune(p.notes))).size, parts.length, name);
+    assert.equal(new Set(parts.map((p) => p.mode.join())).size, parts.length, name);
+  }
+});
+
+test('every level fills whole rows of four, and none is smaller than the last', () => {
+  const sizes = LEVELS.map((level) => level.parts.length);
+  assert.ok(sizes.every((size) => (size * 2) % 4 === 0));
+  assert.deepEqual(sizes, [...sizes].sort((a, b) => a - b));
+});
+
+test('a higher tune keeps its rhythm, and a backwards one keeps its notes', () => {
+  const bells = LEVELS[0].parts[3];
+  const column = (part: typeof bells, i: number) => part.notes.map((note) => note[i]);
+  assert.deepEqual(column(higher(bells), 0), column(bells, 0));
+  assert.notDeepEqual(column(higher(bells), 1), column(bells, 1));
+  assert.deepEqual(column(backwards(bells), 1), column(bells, 1));
+  assert.deepEqual(backwards(backwards(bells)).notes, bells.notes);
 });
 
 test('every pitched note is in a playable range', () => {
   for (let run = 0; run < 50; run++) {
     const song = makeSong();
-    for (const part of PARTS) {
+    for (const part of LEVELS.flatMap((level) => level.parts)) {
       if (part.instrument === 'drums' || part.instrument === 'shaker') continue;
       for (let bar = 0; bar < 4; bar++) {
         for (const [, tone] of part.notes) {

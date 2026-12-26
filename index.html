@@ -15,14 +15,22 @@
     <main>
         <div class="panel">
             <h1>Echo<br> Pairs</h1>
-            <p>Eight sounds, each hidden under two plates. Find a pair by ear and it joins the song.</p>
+            <nav id="levels" aria-label="Levels"></nav>
+            <div class="about">
+                <h2 id="name"></h2>
+                <p id="hint"></p>
+            </div>
             <dl>
                 <div><dt>Turns</dt><dd id="turns">0</dd></div>
-                <div><dt>Pairs</dt><dd id="pairs">0 of 8</dd></div>
+                <div><dt>Pairs</dt><dd id="pairs"></dd></div>
+                <div hidden><dt>Best</dt><dd id="best"></dd></div>
             </dl>
             <p id="message" role="status">Tap any plate to start.</p>
             <div class="controls">
-                <button type="button" id="new">New board</button>
+                <div class="actions">
+                    <a id="next" class="button" hidden>Next level</a>
+                    <button type="button" id="new" class="button">New board</button>
+                </div>
                 <label>
                     <input type="checkbox" id="patterns">
                     <span>Show sound patterns <small>The sand draws each sound, so you can play with your eyes.</small></span>

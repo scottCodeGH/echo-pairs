@@ -1,14 +1,19 @@
-import { PARTS, makeSong, pitch, type Instrument, type Song } from './song';
+import { makeSong, pitch, type Instrument, type Part, type Song } from './song';
 
 /** A note that is about to sound, so the sand can move with it. */
 export type Hit = { time: number; part: number; plate: number | null };
 
 const LOOKAHEAD_SECONDS = 0.12;
 
+/** The loudest sample allowed out. Anything under the knee passes unchanged. */
+const CEILING = 0.96;
+const KNEE = 0.7;
+
 type Bus = { input: GainNode; output: GainNode; dispose: () => void };
 
 export class Player {
-  song: Song = makeSong();
+  private song: Song = makeSong();
+  private parts: Part[] = [];
   /** Parts that are sounding in the song. */
   readonly playing = new Set<number>();
   onHit: (hit: Hit) => void = () => {};
@@ -42,14 +47,16 @@ export class Player {
       const ctx = new AudioContext();
       this.ctx = ctx;
       const limiter = new DynamicsCompressorNode(ctx, { threshold: -10, ratio: 12, attack: 0.003, release: 0.15 });
-      // The limiter turns itself up by about 5 dB, so the last gain takes that back.
-      const output = new GainNode(ctx, { gain: 0.58 });
+      // The limiter turns itself up by about 5 dB, so the next gain takes that back.
+      // It also halves the level, because a shaper only accepts samples from -1 to 1.
+      const trim = new GainNode(ctx, { gain: 0.58 / 2 });
+      const ceiling = new WaveShaperNode(ctx, { curve: softCeiling(), oversample: '2x' });
       this.master = new GainNode(ctx, { gain: 0.8 });
-      this.master.connect(limiter).connect(output).connect(ctx.destination);
+      this.master.connect(limiter).connect(trim).connect(ceiling).connect(ctx.destination);
       this.noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
       const samples = this.noise.getChannelData(0);
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-      this.songBus = this.makeBus();
+      this.songBus = this.makeBus(this.songLevel());
     }
     void this.ctx.resume();
   }
@@ -62,7 +69,7 @@ export class Player {
     this.preview = bus;
     const start = this.now + 0.03;
     this.hush(start + this.barSeconds);
-    PARTS[part].notes.forEach(([step, tone, length]) => {
+    this.parts[part].notes.forEach(([step, tone, length]) => {
       const time = start + step * this.song.stepSeconds;
       this.playNote(bus.input, part, 0, tone, length, time);
       this.onHit({ time, part, plate });
@@ -93,20 +100,21 @@ export class Player {
     this.ticker = window.setInterval(() => this.schedule(), 25);
   }
 
-  /** Stops everything and picks a new key, tempo and set of chords. */
-  reset(): void {
+  /** Stops everything and gets ready to build a different song. */
+  load(parts: Part[], song: Song): void {
     clearInterval(this.ticker);
     this.ticker = 0;
     this.playing.clear();
     this.hushedUntil = 0;
     this.stopPreview();
-    this.song = makeSong();
+    this.parts = parts;
+    this.song = song;
     if (!this.ctx) return;
     const old = this.songBus;
     old.output.gain.cancelScheduledValues(this.now);
     old.output.gain.setTargetAtTime(0, this.now, 0.03);
     setTimeout(old.dispose, 300);
-    this.songBus = this.makeBus();
+    this.songBus = this.makeBus(this.songLevel());
   }
 
   setHidden(hidden: boolean): void {
@@ -118,7 +126,7 @@ export class Player {
     while (this.nextStepTime < this.now + LOOKAHEAD_SECONDS) {
       const bar = Math.floor(this.step / 16);
       for (const part of this.playing) {
-        for (const [step, tone, length] of PARTS[part].notes) {
+        for (const [step, tone, length] of this.parts[part].notes) {
           if (step !== this.step % 16) continue;
           this.playNote(this.songBus.input, part, bar, tone, length, this.nextStepTime);
           this.onHit({ time: this.nextStepTime, part, plate: null });
@@ -127,6 +135,12 @@ export class Player {
       this.step++;
       this.nextStepTime += this.song.stepSeconds;
     }
+  }
+
+  /** Two sets of drums or two basses hit together, so those songs play softer. */
+  private songLevel(): number {
+    const heavy = this.parts.filter(({ instrument }) => instrument === 'drums' || instrument === 'bass').length;
+    return Math.min(1, Math.sqrt(2 / Math.max(heavy, 1)));
   }
 
   private hush(until: number): void {
@@ -138,9 +152,9 @@ export class Player {
   }
 
   /** A mix bus with its own echo, so stopping it also stops its echoes. */
-  private makeBus(): Bus {
+  private makeBus(level = 1): Bus {
     const ctx = this.ctx!;
-    const input = new GainNode(ctx);
+    const input = new GainNode(ctx, { gain: level });
     const output = new GainNode(ctx);
     const delay = new DelayNode(ctx, { delayTime: this.song.stepSeconds * 3 });
     const feedback = new GainNode(ctx, { gain: 0.3 });
@@ -154,7 +168,7 @@ export class Player {
   }
 
   private playNote(out: AudioNode, part: number, bar: number, tone: number, length: number, time: number): void {
-    const { instrument } = PARTS[part];
+    const { instrument } = this.parts[part];
     const seconds = length * this.song.stepSeconds;
     if (instrument === 'drums') return tone === 0 ? this.kick(out, time) : this.snare(out, time);
     if (instrument === 'shaker') return this.shake(out, time, tone === 1);
@@ -226,4 +240,16 @@ export class Player {
       this.tone(lowpass, 'sawtooth', frequency, time, 0.26);
     }
   }
+}
+
+/** Bends peaks above the knee so that they never pass the ceiling. */
+function softCeiling(): Float32Array<ArrayBuffer> {
+  const curve = new Float32Array(4097);
+  const room = CEILING - KNEE;
+  for (let i = 0; i < curve.length; i++) {
+    const sample = (i / (curve.length - 1)) * 4 - 2;
+    const size = Math.abs(sample);
+    curve[i] = size <= KNEE ? sample : Math.sign(sample) * (KNEE + room * Math.tanh((size - KNEE) / room));
+  }
+  return curve;
 }

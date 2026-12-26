@@ -3,8 +3,10 @@ import '@fontsource-variable/instrument-sans';
 import './style.css';
 import { Player, type Hit } from './audio';
 import { Board } from './board';
+import { LEVELS } from './levels';
 import { Sand } from './plate';
-import { PARTS } from './song';
+import { makeSong } from './song';
+import { load, save } from './storage';
 
 const COLUMNS = 4;
 const SAND_COLOR = '#fff1d6';
@@ -14,25 +16,56 @@ const plates = find<HTMLDivElement>('#plates');
 const message = find<HTMLParagraphElement>('#message');
 const turns = find<HTMLElement>('#turns');
 const pairs = find<HTMLElement>('#pairs');
+const best = find<HTMLElement>('#best');
+const next = find<HTMLAnchorElement>('#next');
 const showPatterns = find<HTMLInputElement>('#patterns');
 
 const player = new Player();
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let board = new Board(PARTS.length);
+/** Fewest turns for each level that has been finished, by level number. */
+const bests = load<Record<string, number>>('bests', {});
+let level = 1;
+let parts = LEVELS[0].parts;
+let board = new Board(parts.length);
+let buttons: HTMLButtonElement[] = [];
+let sands: Sand[] = [];
 /** When to finish the turn, on the audio clock, which stops while the tab is hidden. */
 let settleAt = Infinity;
 let hits: Hit[] = [];
 
-const buttons = board.parts.map((_, plate) => {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'plate';
-  button.append(document.createElement('canvas'));
-  button.addEventListener('click', () => press(plate));
-  plates.append(button);
-  return button;
+const links = LEVELS.map(({ name }, i) => {
+  const link = document.createElement('a');
+  link.href = `#level-${i + 1}`;
+  link.textContent = String(i + 1);
+  link.title = name;
+  find('#levels').append(link);
+  return link;
 });
-const sands = buttons.map((button) => new Sand(button.querySelector('canvas')!, calm));
+
+/** Opens the level in the address, or the first one that isn't finished. */
+function openFromAddress(): void {
+  const asked = Number(location.hash.match(/^#level-(\d+)$/)?.[1]);
+  const unfinished = LEVELS.findIndex((_, i) => !bests[i + 1]) + 1;
+  level = LEVELS[asked - 1] ? asked : unfinished || LEVELS.length;
+  find('#name').textContent = LEVELS[level - 1].name;
+  find('#hint').textContent = LEVELS[level - 1].hint;
+  newBoard();
+}
+
+function layPlates(count: number): void {
+  if (buttons.length === count) return;
+  buttons = Array.from({ length: count }, (_, plate) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'plate';
+    button.append(document.createElement('canvas'));
+    button.addEventListener('click', () => press(plate));
+    return button;
+  });
+  plates.replaceChildren(...buttons);
+  sands = buttons.map((button) => new Sand(button.querySelector('canvas')!, calm));
+  sands.forEach((sand) => sand.resize());
+}
 
 function press(plate: number): void {
   player.unlock();
@@ -63,34 +96,51 @@ function settle(): ReturnType<Board['settle']> {
   player.stopPreview();
   player.resumeSong();
   if (outcome.match) player.addPart(outcome.part);
-  const { name } = PARTS[outcome.part];
-  if (board.won) message.textContent = `That's the whole song, in ${board.turns} turns. Tap a plate to take its part out or bring it back.`;
-  else message.textContent = outcome.match ? `${name} found and added to the song.` : 'Those two are different.';
+  if (board.won) finish();
+  else message.textContent = outcome.match ? `${parts[outcome.part].name} found and added to the song.` : 'Those two are different.';
   render();
   return outcome;
+}
+
+function finish(): void {
+  const previous = bests[level];
+  const improved = previous !== undefined && board.turns < previous;
+  bests[level] = Math.min(board.turns, previous ?? Infinity);
+  save('bests', bests);
+  message.textContent = `That's the whole song, in ${board.turns} turns${improved ? ', your best yet' : ''}. Tap a plate to take its part out or bring it back.`;
 }
 
 function togglePart(part: number): void {
   if (player.playing.has(part)) player.playing.delete(part);
   else player.addPart(part);
-  message.textContent = `${PARTS[part].name} ${player.playing.has(part) ? 'back in' : 'taken out'}.`;
+  message.textContent = `${parts[part].name} ${player.playing.has(part) ? 'back in' : 'taken out'}.`;
   render();
 }
 
 function newBoard(): void {
   settleAt = Infinity;
   hits = [];
-  player.reset();
-  board = new Board(PARTS.length);
+  parts = LEVELS[level - 1].parts;
+  player.load(parts, makeSong());
+  board = new Board(parts.length);
+  layPlates(board.parts.length);
   message.textContent = 'Tap any plate to start.';
   render();
 }
 
 function render(): void {
   turns.textContent = String(board.turns);
-  pairs.textContent = `${board.pairsFound} of ${PARTS.length}`;
+  pairs.textContent = `${board.pairsFound} of ${parts.length}`;
+  best.textContent = String(bests[level] ?? '');
+  best.parentElement!.hidden = !bests[level];
+  next.hidden = !board.won || level === LEVELS.length;
+  next.href = `#level-${level + 1}`;
+  links.forEach((link, i) => {
+    link.classList.toggle('done', bests[i + 1] !== undefined);
+    link.ariaCurrent = i + 1 === level ? 'page' : null;
+  });
   buttons.forEach((button, plate) => {
-    const part = PARTS[board.parts[plate]];
+    const part = parts[board.parts[plate]];
     const open = board.open.includes(plate);
     const matched = board.matched[plate];
     const sounding = matched && player.playing.has(board.parts[plate]);
@@ -138,7 +188,8 @@ player.onHit = (hit) => hits.push(hit);
 showPatterns.addEventListener('change', render);
 find('#new').addEventListener('click', newBoard);
 document.addEventListener('visibilitychange', () => player.setHidden(document.hidden));
+window.addEventListener('hashchange', openFromAddress);
 new ResizeObserver(() => sands.forEach((sand) => sand.resize())).observe(plates);
 
-render();
+openFromAddress();
 requestAnimationFrame(animate);
