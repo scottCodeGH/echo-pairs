@@ -18,7 +18,7 @@ All the levels are open from the start. Your best score for each one is kept in 
 
 <p>
   <img src="docs/finished.png" width="74%" alt="A finished board, where the sand on every plate has settled into a figure">
-  <img src="docs/phone.png" width="22%" alt="The game on a phone">
+  <img src="docs/phone.png" width="21.35%" alt="The game on a phone">
 </p>
 
 ## Play
