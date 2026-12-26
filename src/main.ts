@@ -19,7 +19,8 @@ const showPatterns = find<HTMLInputElement>('#patterns');
 const player = new Player();
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let board = new Board(PARTS.length);
-let settleTimer = 0;
+/** When to finish the turn, on the audio clock, which stops while the tab is hidden. */
+let settleAt = Infinity;
 let hits: Hit[] = [];
 
 const buttons = board.parts.map((_, plate) => {
@@ -47,7 +48,7 @@ function press(plate: number): void {
   hits = hits.filter((hit) => hit.plate === null);
   player.playPreview(board.parts[plate], plate);
   if (!replay && board.open.length === 2) {
-    settleTimer = window.setTimeout(settle, player.barSeconds * 1000 + 150);
+    settleAt = player.now + player.barSeconds + 0.15;
   } else {
     message.textContent = 'Now find its twin. Tap the same plate to hear it again.';
   }
@@ -55,7 +56,7 @@ function press(plate: number): void {
 }
 
 function settle(): ReturnType<Board['settle']> {
-  clearTimeout(settleTimer);
+  settleAt = Infinity;
   const outcome = board.settle();
   if (!outcome) return null;
   hits = hits.filter((hit) => hit.plate === null);
@@ -77,7 +78,7 @@ function togglePart(part: number): void {
 }
 
 function newBoard(): void {
-  clearTimeout(settleTimer);
+  settleAt = Infinity;
   hits = [];
   player.reset();
   board = new Board(PARTS.length);
@@ -110,6 +111,7 @@ function render(): void {
 
 function animate(): void {
   const now = player.now;
+  if (now >= settleAt) settle();
   const due = hits.filter((hit) => hit.time <= now);
   if (due.length) hits = hits.filter((hit) => hit.time > now);
   for (const { part, plate } of due) {
