@@ -73,7 +73,10 @@ function render(size) {
     }
   }
 
-  // Expand grain pixels slightly for crispness at small sizes
+  const inPlate = (px, py) =>
+    insideRoundedRect(px, py, pad, pad, plate, plate, radius);
+
+  // Expand grain pixels slightly for crispness at small sizes (stay inside the plate).
   if (grain > 1) {
     const copy = Buffer.from(data);
     for (let y = 0; y < size; y++) {
@@ -82,7 +85,10 @@ function render(size) {
         if (copy[i] !== SAND[0]) continue;
         for (let dy = 0; dy < grain && y + dy < size; dy++) {
           for (let dx = 0; dx < grain && x + dx < size; dx++) {
-            const j = ((y + dy) * size + (x + dx)) * 4;
+            const px = x + dx;
+            const py = y + dy;
+            if (!inPlate(px, py)) continue;
+            const j = (py * size + px) * 4;
             data[j] = SAND[0];
             data[j + 1] = SAND[1];
             data[j + 2] = SAND[2];
@@ -90,6 +96,18 @@ function render(size) {
           }
         }
       }
+    }
+  }
+
+  // Hard clip: nothing from the plate may sit outside the rounded rect.
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (inPlate(x, y)) continue;
+      const i = (y * size + x) * 4;
+      data[i] = MARIGOLD[0];
+      data[i + 1] = MARIGOLD[1];
+      data[i + 2] = MARIGOLD[2];
+      data[i + 3] = 255;
     }
   }
 
