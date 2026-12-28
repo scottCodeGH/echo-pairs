@@ -11,7 +11,8 @@
     <meta name="apple-mobile-web-app-title" content="Echo Pairs">
     <link rel="icon" href="./icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-    <link rel="manifest" href="./manifest.webmanifest">
+    <!-- Browsers fetch a manifest without cookies unless asked, and the login needs the cookie. -->
+    <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
     <title>Echo Pairs</title>
 </head>
 <body>

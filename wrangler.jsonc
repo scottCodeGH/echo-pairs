@@ -1,0 +1,15 @@
+// Cloudflare Workers serves the built site from dist/. There is no Worker
+// script, so every request is answered with a static file.
+//
+// The login in front of the site is Cloudflare Access. It is set up in the
+// Cloudflare dashboard, not in this file.
+{
+  "name": "echo-pairs",
+  "compatibility_date": "2026-12-28",
+  "assets": {
+    "directory": "./dist"
+  },
+  "workers_dev": true,
+  // Every version would otherwise get its own address, which is one more door to guard.
+  "preview_urls": false
+}
