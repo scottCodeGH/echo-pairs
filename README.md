@@ -64,7 +64,3 @@ npm run build    # type check and production build
 ```
 
 The tests need Node.js 22.18 or later. Every push to `main` that passes both checks is published to GitHub Pages.
-
-## License
-
-MIT

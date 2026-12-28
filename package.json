@@ -17,7 +17,6 @@
     "typescript"
   ],
   "author": "",
-  "license": "MIT",
   "devDependencies": {
     "sharp": "^0.35.6",
     "typescript": "^5.3.3",
